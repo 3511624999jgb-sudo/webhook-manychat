@@ -1,30 +1,35 @@
-from flask import Flask, request, jsonify
-
-app = Flask(__name__)
-
-def clasificar_lead(mensaje):
-    mensaje = mensaje.lower()
-    caliente = ["comprar","precio","cuánto","quiero","enlace","pago"]
-    tibio = ["información","info","cómo funciona","detalles","interesado"]
-    if any(p in mensaje for p in caliente):
-        return "caliente"
-    elif any(p in mensaje for p in tibio):
-        return "tibio"
-    else:
-        return "frio"
-
-@app.route("/webhook", methods=["POST"])
-def webhook():
-    data = request.json
-    mensaje = data.get("mensaje","")
-    estado = clasificar_lead(mensaje)
-    if estado == "caliente":
-        respuesta = "Aquí tienes acceso directo: [TU LINK]. Entra ahora."
-    elif estado == "tibio":
-        respuesta = "Te explico rápido. ¿Quieres acceso ahora?"
-    else:
-        respuesta = "¿Qué te gustaría lograr exactamente?"
-    return jsonify({"estado":estado,"respuesta":respuesta})
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0",port=5000)
+from flask import Flask, request, jsonify  
+import os  
+  
+app = Flask(__name__)  
+  
+def clasificar_lead(mensaje):  
+    mensaje = (mensaje or "").lower()  
+    caliente = ["comprar","precio","cuánto","quiero","link","pago"]  
+    tibio = ["info","información","cómo funciona","detalles","interesado"]  
+    if any(p in mensaje for p in caliente):  
+        return "CALIENTE"  
+    elif any(p in mensaje for p in tibio):  
+        return "TIBIO"  
+    else:  
+        return "FRIO"  
+  
+def generar_respuesta(estado):  
+    if estado == "CALIENTE":  
+        return "Acceso directo aquí: [TU LINK DE PAGO]. Entra ahora."  
+    elif estado == "TIBIO":  
+        return "Te explico rápido. ¿Quieres acceso ahora?"  
+    else:  
+        return "¿Qué te gustaría lograr exactamente?"  
+  
+@app.route('/webhook', methods=['POST'])  
+def webhook():  
+    data = request.json or {}  
+    mensaje = data.get("mensaje") or data.get("last_text_input") or ""  
+    estado = clasificar_lead(mensaje)  
+    respuesta = generar_respuesta(estado)  
+    return jsonify({"estado":estado,"respuesta":respuesta}), 200  
+  
+if __name__ == '__main__':  
+    port = int(os.environ.get('PORT', 5000))  
+    app.run(host='0.0.0.0', port=port)
